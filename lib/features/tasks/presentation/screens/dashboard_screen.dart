@@ -7,10 +7,12 @@ import 'package:todo/core/theme/app_colors.dart';
 import 'package:todo/core/theme/app_text_styles.dart';
 import 'package:todo/features/auth/presentation/providers/auth_provider.dart';
 import 'package:todo/features/tasks/domain/entities/task.dart';
+import 'package:todo/features/tasks/presentation/providers/task_filter_provider.dart';
 import 'package:todo/features/tasks/presentation/providers/task_provider.dart';
 import 'package:todo/features/tasks/presentation/widgets/delete_task_dialog.dart';
 import 'package:todo/features/tasks/presentation/widgets/empty_task_view.dart';
 import 'package:todo/features/tasks/presentation/widgets/task_card.dart';
+import 'package:todo/features/tasks/presentation/widgets/task_filter_bar.dart';
 import 'package:todo/shared/widgets/app_error_view.dart';
 import 'package:todo/shared/widgets/app_loader.dart';
 
@@ -23,7 +25,9 @@ class DashboardScreen extends ConsumerWidget {
     final user = ref.watch(authStateProvider).asData?.value;
     final authControllerState = ref.watch(authControllerProvider);
     final isLoggingOut = authControllerState.isLoading;
-    final tasksAsync = ref.watch(sortedTasksProvider);
+    final allTasksAsync = ref.watch(sortedTasksProvider);
+    final filteredTasksAsync = ref.watch(filteredTasksProvider);
+    final filterState = ref.watch(taskFilterProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -68,15 +72,24 @@ class DashboardScreen extends ConsumerWidget {
                     style: AppTextStyles.screenHeading,
                   ),
                   const SizedBox(height: AppConstants.spacingMd),
-                  tasksAsync.maybeWhen(
-                    data: (tasks) => _TaskSummaryBar(tasks: tasks),
+                  allTasksAsync.maybeWhen(
+                    data: (tasks) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _TaskSummaryBar(tasks: tasks),
+                        if (tasks.isNotEmpty) ...[
+                          const SizedBox(height: AppConstants.spacingMd),
+                          const TaskFilterBar(),
+                        ],
+                      ],
+                    ),
                     orElse: () => const SizedBox.shrink(),
                   ),
                 ],
               ),
             ),
             Expanded(
-              child: tasksAsync.when(
+              child: filteredTasksAsync.when(
                 loading: () => const AppLoader(),
                 error: (error, _) => AppErrorView(
                   message: TaskController.readableError(error),
@@ -84,6 +97,13 @@ class DashboardScreen extends ConsumerWidget {
                 ),
                 data: (tasks) {
                   if (tasks.isEmpty) {
+                    if (filterState.hasActiveFilters) {
+                      return _EmptyFilteredView(
+                        onClearFilters: () => ref
+                            .read(taskFilterProvider.notifier)
+                            .clearFilters(),
+                      );
+                    }
                     return EmptyTaskView(
                       onCreateTask: () => context.push(AppRoutes.createTask),
                     );
@@ -243,6 +263,48 @@ class _StatChip extends StatelessWidget {
         style: AppTextStyles.metadata.copyWith(
           color: color,
           fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyFilteredView extends StatelessWidget {
+  const _EmptyFilteredView({required this.onClearFilters});
+
+  final VoidCallback onClearFilters;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppConstants.spacingXl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.filter_list_off_rounded,
+              size: 48,
+              color: AppColors.secondary,
+            ),
+            const SizedBox(height: AppConstants.spacingMd),
+            const Text(
+              'No matching tasks',
+              style: AppTextStyles.sectionHeading,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppConstants.spacingXs),
+            const Text(
+              'Try clearing or changing your priority and status filters.',
+              style: AppTextStyles.metadata,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppConstants.spacingLg),
+            OutlinedButton(
+              onPressed: onClearFilters,
+              child: const Text('Clear Filters'),
+            ),
+          ],
         ),
       ),
     );
