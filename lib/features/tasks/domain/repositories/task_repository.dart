@@ -6,19 +6,13 @@ abstract interface class TaskRepository {
 
   Future<List<Task>> getTasks(String userId);
 
-  Future<Task?> getTaskById({
-    required String userId,
-    required String taskId,
-  });
+  Future<Task?> getTaskById({required String userId, required String taskId});
 
   Future<Task> createTask(Task task);
 
   Future<void> updateTask(Task task);
 
-  Future<void> deleteTask({
-    required String userId,
-    required String taskId,
-  });
+  Future<void> deleteTask({required String userId, required String taskId});
 
   Future<void> updateTaskStatus({
     required String userId,

@@ -38,7 +38,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
 
     FocusScope.of(context).unfocus();
-    await ref.read(authControllerProvider.notifier).login(
+    await ref
+        .read(authControllerProvider.notifier)
+        .login(
           email: _emailController.text,
           password: _passwordController.text,
         );

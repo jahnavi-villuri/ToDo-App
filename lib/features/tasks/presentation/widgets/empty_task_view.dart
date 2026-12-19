@@ -5,10 +5,7 @@ import 'package:todo/core/theme/app_text_styles.dart';
 
 /// Empty state displayed when the user has no tasks yet.
 class EmptyTaskView extends StatelessWidget {
-  const EmptyTaskView({
-    super.key,
-    required this.onCreateTask,
-  });
+  const EmptyTaskView({super.key, required this.onCreateTask});
 
   final VoidCallback onCreateTask;
 

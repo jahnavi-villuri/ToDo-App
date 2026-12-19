@@ -7,10 +7,7 @@ class LoginUser {
 
   final AuthRepository _repository;
 
-  Future<AppUser> call({
-    required String email,
-    required String password,
-  }) {
+  Future<AppUser> call({required String email, required String password}) {
     return _repository.login(email: email, password: password);
   }
 }

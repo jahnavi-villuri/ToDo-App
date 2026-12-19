@@ -11,10 +11,7 @@ class GetTasks {
 
   Future<List<Task>> fetch(String userId) => _repository.getTasks(userId);
 
-  Future<Task?> byId({
-    required String userId,
-    required String taskId,
-  }) {
+  Future<Task?> byId({required String userId, required String taskId}) {
     return _repository.getTaskById(userId: userId, taskId: taskId);
   }
 }

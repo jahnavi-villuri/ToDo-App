@@ -134,9 +134,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
         : null;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? 'Edit Task' : 'New Task'),
-      ),
+      appBar: AppBar(title: Text(_isEditing ? 'Edit Task' : 'New Task')),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -180,7 +178,9 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
                     const SizedBox(height: AppConstants.spacingXs),
                     InkWell(
                       onTap: isLoading ? null : _pickDueDate,
-                      borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+                      borderRadius: BorderRadius.circular(
+                        AppConstants.radiusMd,
+                      ),
                       child: InputDecorator(
                         decoration: InputDecoration(
                           errorText: _dueDateError,

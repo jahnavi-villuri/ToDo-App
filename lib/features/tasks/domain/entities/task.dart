@@ -117,14 +117,14 @@ class Task {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        userId,
-        title,
-        description,
-        dueDate,
-        priority,
-        status,
-        createdAt,
-        updatedAt,
-      );
+    id,
+    userId,
+    title,
+    description,
+    dueDate,
+    priority,
+    status,
+    createdAt,
+    updatedAt,
+  );
 }

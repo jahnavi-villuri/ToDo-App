@@ -30,9 +30,7 @@ class TaskModel extends Task {
     );
   }
 
-  factory TaskModel.fromFirestore(
-    DocumentSnapshot<Map<String, dynamic>> doc,
-  ) {
+  factory TaskModel.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? const <String, dynamic>{};
     return TaskModel.fromMap(data, doc.id);
   }

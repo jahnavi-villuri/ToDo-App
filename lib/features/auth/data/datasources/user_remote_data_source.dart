@@ -10,19 +10,14 @@ class UserRemoteDataSource {
   final FirebaseFirestore _firestore;
 
   DocumentReference<Map<String, dynamic>> _userDoc(String uid) {
-    return _firestore
-        .collection(FirebaseConstants.usersCollection)
-        .doc(uid);
+    return _firestore.collection(FirebaseConstants.usersCollection).doc(uid);
   }
 
   Future<void> createUserProfile(UserModel user) async {
     try {
       await _userDoc(user.uid).set(user.toFirestore(isNew: true));
     } on FirebaseException catch (e) {
-      throw AppAuthException(
-        _mapFirestoreError(e.code),
-        code: e.code,
-      );
+      throw AppAuthException(_mapFirestoreError(e.code), code: e.code);
     } catch (_) {
       throw const AppAuthException(
         'Could not save your profile. Please check your connection and try again.',

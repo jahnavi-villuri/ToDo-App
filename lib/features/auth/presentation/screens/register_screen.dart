@@ -41,7 +41,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     }
 
     FocusScope.of(context).unfocus();
-    await ref.read(authControllerProvider.notifier).register(
+    await ref
+        .read(authControllerProvider.notifier)
+        .register(
           name: _nameController.text,
           email: _emailController.text,
           password: _passwordController.text,

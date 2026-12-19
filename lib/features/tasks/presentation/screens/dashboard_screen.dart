@@ -151,10 +151,8 @@ class DashboardScreen extends ConsumerWidget {
                               onTap: () => context.push(
                                 AppRoutes.taskDetailPath(task.id),
                               ),
-                              onEdit: () => context.push(
-                                AppRoutes.editTask,
-                                extra: task,
-                              ),
+                              onEdit: () =>
+                                  context.push(AppRoutes.editTask, extra: task),
                               onStatusChanged: (newStatus) async {
                                 final success = await ref
                                     .read(taskControllerProvider.notifier)
@@ -163,8 +161,9 @@ class DashboardScreen extends ConsumerWidget {
                                       status: newStatus,
                                     );
                                 if (!success && context.mounted) {
-                                  final error =
-                                      ref.read(taskControllerProvider).error;
+                                  final error = ref
+                                      .read(taskControllerProvider)
+                                      .error;
                                   ScaffoldMessenger.of(context)
                                     ..hideCurrentSnackBar()
                                     ..showSnackBar(
@@ -199,8 +198,9 @@ class DashboardScreen extends ConsumerWidget {
                                       ),
                                     );
                                 } else {
-                                  final error =
-                                      ref.read(taskControllerProvider).error;
+                                  final error = ref
+                                      .read(taskControllerProvider)
+                                      .error;
                                   ScaffoldMessenger.of(context)
                                     ..hideCurrentSnackBar()
                                     ..showSnackBar(
@@ -241,10 +241,12 @@ class _TaskSummaryBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final total = tasks.length;
     final pending = tasks.where((t) => t.status == TaskStatus.pending).length;
-    final notCompleted =
-        tasks.where((t) => t.status == TaskStatus.notCompleted).length;
-    final completed =
-        tasks.where((t) => t.status == TaskStatus.completed).length;
+    final notCompleted = tasks
+        .where((t) => t.status == TaskStatus.notCompleted)
+        .length;
+    final completed = tasks
+        .where((t) => t.status == TaskStatus.completed)
+        .length;
 
     return Wrap(
       spacing: AppConstants.spacingSm,

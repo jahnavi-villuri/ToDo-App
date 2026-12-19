@@ -16,13 +16,16 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Stream<AppUser?> watchAuthState() {
-    return _authRemoteDataSource.authStateChanges().asyncMap((firebaseUser) async {
+    return _authRemoteDataSource.authStateChanges().asyncMap((
+      firebaseUser,
+    ) async {
       if (firebaseUser == null) {
         return null;
       }
 
-      final profile =
-          await _userRemoteDataSource.getUserProfile(firebaseUser.uid);
+      final profile = await _userRemoteDataSource.getUserProfile(
+        firebaseUser.uid,
+      );
       return profile ?? UserModel.fromFirebaseUser(firebaseUser);
     });
   }

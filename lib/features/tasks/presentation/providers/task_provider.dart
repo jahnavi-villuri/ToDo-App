@@ -13,9 +13,7 @@ import 'package:todo/features/tasks/domain/usecases/update_task.dart';
 import 'package:todo/features/tasks/domain/usecases/update_task_status.dart';
 
 final taskRemoteDataSourceProvider = Provider<TaskRemoteDataSource>((ref) {
-  return TaskRemoteDataSource(
-    firestore: ref.watch(firebaseFirestoreProvider),
-  );
+  return TaskRemoteDataSource(firestore: ref.watch(firebaseFirestoreProvider));
 });
 
 final taskRepositoryProvider = Provider<TaskRepository>((ref) {
@@ -54,30 +52,33 @@ final tasksStreamProvider = StreamProvider.autoDispose<List<Task>>((ref) {
 
 /// Provides tasks sorted from earliest due date to latest, with deterministic
 /// secondary ordering by creation timestamp.
+List<Task> sortTasksByDueDate(List<Task> tasks) {
+  final sorted = List<Task>.from(tasks)
+    ..sort((a, b) {
+      final dueCompare = a.dueDate.compareTo(b.dueDate);
+      if (dueCompare != 0) return dueCompare;
+      return a.createdAt.compareTo(b.createdAt);
+    });
+  return sorted;
+}
+
 final sortedTasksProvider = Provider.autoDispose<AsyncValue<List<Task>>>((ref) {
   final tasksAsync = ref.watch(tasksStreamProvider);
-  return tasksAsync.whenData((tasks) {
-    final sorted = List<Task>.from(tasks)
-      ..sort((a, b) {
-        final dueCompare = a.dueDate.compareTo(b.dueDate);
-        if (dueCompare != 0) return dueCompare;
-        return a.createdAt.compareTo(b.createdAt);
-      });
-    return sorted;
-  });
+  return tasksAsync.whenData(sortTasksByDueDate);
 });
 
 /// Retrieves a single task by ID for the currently authenticated user.
-final taskByIdProvider =
-    FutureProvider.autoDispose.family<Task?, String>((ref, taskId) async {
+final taskByIdProvider = FutureProvider.autoDispose.family<Task?, String>((
+  ref,
+  taskId,
+) async {
   final user = ref.watch(authStateProvider).asData?.value;
   if (user == null) {
     return null;
   }
-  return ref.watch(getTasksUseCaseProvider).byId(
-        userId: user.uid,
-        taskId: taskId,
-      );
+  return ref
+      .watch(getTasksUseCaseProvider)
+      .byId(userId: user.uid, taskId: taskId);
 });
 
 /// Manages task mutation loading and error states.
@@ -139,7 +140,9 @@ class TaskController extends AsyncNotifier<void> {
     final user = ref.read(authStateProvider).asData?.value;
     if (user == null || user.uid != existingTask.userId) {
       state = AsyncError(
-        const AppFirestoreException('You are not authorized to update this task.'),
+        const AppFirestoreException(
+          'You are not authorized to update this task.',
+        ),
         StackTrace.current,
       );
       return false;
@@ -175,10 +178,9 @@ class TaskController extends AsyncNotifier<void> {
 
     state = const AsyncLoading();
     final result = await AsyncValue.guard(() async {
-      await ref.read(deleteTaskUseCaseProvider).call(
-            userId: user.uid,
-            taskId: taskId,
-          );
+      await ref
+          .read(deleteTaskUseCaseProvider)
+          .call(userId: user.uid, taskId: taskId);
     });
     if (!ref.mounted) return false;
     state = result;
@@ -204,11 +206,9 @@ class TaskController extends AsyncNotifier<void> {
 
     state = const AsyncLoading();
     final result = await AsyncValue.guard(() async {
-      await ref.read(updateTaskStatusUseCaseProvider).call(
-            userId: user.uid,
-            taskId: task.id,
-            status: status,
-          );
+      await ref
+          .read(updateTaskStatusUseCaseProvider)
+          .call(userId: user.uid, taskId: task.id, status: status);
     });
     if (!ref.mounted) return false;
     state = result;

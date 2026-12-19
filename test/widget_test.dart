@@ -14,7 +14,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            authStateProvider.overrideWith((ref) => const Stream<AppUser?>.empty()),
+            authStateProvider.overrideWith(
+              (ref) => const Stream<AppUser?>.empty(),
+            ),
           ],
           child: const TodoApp(),
         ),
@@ -31,21 +33,20 @@ void main() {
     },
   );
 
-  testWidgets(
-    'TodoApp redirects unauthenticated users to LoginScreen',
-    (WidgetTester tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            authStateProvider.overrideWith((ref) => Stream<AppUser?>.value(null)),
-          ],
-          child: const TodoApp(),
-        ),
-      );
-      await tester.pumpAndSettle();
+  testWidgets('TodoApp redirects unauthenticated users to LoginScreen', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => Stream<AppUser?>.value(null)),
+        ],
+        child: const TodoApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.text('Welcome back'), findsOneWidget);
-      expect(find.text('Sign In'), findsOneWidget);
-    },
-  );
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Sign In'), findsOneWidget);
+  });
 }

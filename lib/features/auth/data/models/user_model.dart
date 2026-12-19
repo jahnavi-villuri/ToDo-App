@@ -22,12 +22,15 @@ class UserModel extends AppUser {
   }
 
   factory UserModel.fromFirestore(Map<String, dynamic> data, String uid) {
-    final name = (data[FirebaseConstants.fieldName] as String?) ??
+    final name =
+        (data[FirebaseConstants.fieldName] as String?) ??
         (data[FirebaseConstants.fieldDisplayName] as String?);
     return UserModel(
       uid: uid,
       email: (data[FirebaseConstants.fieldEmail] as String?) ?? '',
-      displayName: (name != null && name.trim().isNotEmpty) ? name.trim() : 'User',
+      displayName: (name != null && name.trim().isNotEmpty)
+          ? name.trim()
+          : 'User',
     );
   }
 

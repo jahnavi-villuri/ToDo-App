@@ -12,15 +12,11 @@ import 'package:todo/features/auth/domain/usecases/register_user.dart';
 import 'package:todo/features/auth/domain/usecases/watch_auth_state.dart';
 
 final authRemoteDataSourceProvider = Provider<AuthRemoteDataSource>((ref) {
-  return AuthRemoteDataSource(
-    firebaseAuth: ref.watch(firebaseAuthProvider),
-  );
+  return AuthRemoteDataSource(firebaseAuth: ref.watch(firebaseAuthProvider));
 });
 
 final userRemoteDataSourceProvider = Provider<UserRemoteDataSource>((ref) {
-  return UserRemoteDataSource(
-    firestore: ref.watch(firebaseFirestoreProvider),
-  );
+  return UserRemoteDataSource(firestore: ref.watch(firebaseFirestoreProvider));
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
@@ -52,8 +48,9 @@ final authStateProvider = StreamProvider<AppUser?>((ref) {
 });
 
 /// Manages login, registration, and logout loading/error states.
-final authControllerProvider =
-    AsyncNotifierProvider<AuthController, void>(AuthController.new);
+final authControllerProvider = AsyncNotifierProvider<AuthController, void>(
+  AuthController.new,
+);
 
 class AuthController extends AsyncNotifier<void> {
   @override
@@ -61,16 +58,12 @@ class AuthController extends AsyncNotifier<void> {
     // Initial idle state.
   }
 
-  Future<bool> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<bool> login({required String email, required String password}) async {
     state = const AsyncLoading();
     final result = await AsyncValue.guard(() async {
-      await ref.read(loginUserUseCaseProvider).call(
-            email: email,
-            password: password,
-          );
+      await ref
+          .read(loginUserUseCaseProvider)
+          .call(email: email, password: password);
     });
     if (!ref.mounted) return false;
     state = result;
@@ -84,11 +77,9 @@ class AuthController extends AsyncNotifier<void> {
   }) async {
     state = const AsyncLoading();
     final result = await AsyncValue.guard(() async {
-      await ref.read(registerUserUseCaseProvider).call(
-            name: name,
-            email: email,
-            password: password,
-          );
+      await ref
+          .read(registerUserUseCaseProvider)
+          .call(name: name, email: email, password: password);
     });
     if (!ref.mounted) return false;
     state = result;

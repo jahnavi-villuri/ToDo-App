@@ -11,7 +11,9 @@ class TaskRepositoryImpl implements TaskRepository {
 
   @override
   Stream<List<Task>> watchTasks(String userId) {
-    return _remoteDataSource.watchTasks(userId).map(
+    return _remoteDataSource
+        .watchTasks(userId)
+        .map(
           (models) => models.map((m) => m.toEntity()).toList(growable: false),
         );
   }
@@ -48,10 +50,7 @@ class TaskRepositoryImpl implements TaskRepository {
   }
 
   @override
-  Future<void> deleteTask({
-    required String userId,
-    required String taskId,
-  }) {
+  Future<void> deleteTask({required String userId, required String taskId}) {
     return _remoteDataSource.deleteTask(userId: userId, taskId: taskId);
   }
 

@@ -6,10 +6,7 @@ class DeleteTask {
 
   final TaskRepository _repository;
 
-  Future<void> call({
-    required String userId,
-    required String taskId,
-  }) {
+  Future<void> call({required String userId, required String taskId}) {
     return _repository.deleteTask(userId: userId, taskId: taskId);
   }
 }

@@ -31,16 +31,15 @@ class TaskDetailScreen extends ConsumerWidget {
     );
     if (!confirmed || !context.mounted) return;
 
-    final success =
-        await ref.read(taskControllerProvider.notifier).deleteTask(task.id);
+    final success = await ref
+        .read(taskControllerProvider.notifier)
+        .deleteTask(task.id);
     if (!context.mounted) return;
 
     if (success) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Task deleted.')),
-        );
+        ..showSnackBar(const SnackBar(content: Text('Task deleted.')));
       context.pop();
     } else {
       final error = ref.read(taskControllerProvider).error;
@@ -87,10 +86,7 @@ class TaskDetailScreen extends ConsumerWidget {
             title: const Text('Task Details'),
             actions: [
               IconButton(
-                onPressed: () => context.push(
-                  AppRoutes.editTask,
-                  extra: task,
-                ),
+                onPressed: () => context.push(AppRoutes.editTask, extra: task),
                 tooltip: 'Edit task',
                 icon: const Icon(Icons.edit_outlined),
               ),
@@ -112,101 +108,110 @@ class TaskDetailScreen extends ConsumerWidget {
                   constraints: const BoxConstraints(maxWidth: 600),
                   child: Card(
                     child: Padding(
-                  padding: const EdgeInsets.all(AppConstants.spacingLg),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(task.title, style: AppTextStyles.screenHeading),
-                      const SizedBox(height: AppConstants.spacingMd),
-                      Wrap(
-                        spacing: AppConstants.spacingSm,
-                        runSpacing: AppConstants.spacingSm,
+                      padding: const EdgeInsets.all(AppConstants.spacingLg),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          PriorityChip(priority: task.priority),
-                          Chip(label: Text(task.status.label)),
-                          if (isOverdue)
-                            Chip(
-                              label: Text(
-                                'Overdue',
-                                style: AppTextStyles.metadata.copyWith(
-                                  color: AppColors.error,
-                                  fontWeight: FontWeight.w600,
+                          Text(task.title, style: AppTextStyles.screenHeading),
+                          const SizedBox(height: AppConstants.spacingMd),
+                          Wrap(
+                            spacing: AppConstants.spacingSm,
+                            runSpacing: AppConstants.spacingSm,
+                            children: [
+                              PriorityChip(priority: task.priority),
+                              Chip(label: Text(task.status.label)),
+                              if (isOverdue)
+                                Chip(
+                                  label: Text(
+                                    'Overdue',
+                                    style: AppTextStyles.metadata.copyWith(
+                                      color: AppColors.error,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  backgroundColor: AppColors.error.withValues(
+                                    alpha: 0.12,
+                                  ),
+                                  side: BorderSide.none,
                                 ),
-                              ),
-                              backgroundColor:
-                                  AppColors.error.withValues(alpha: 0.12),
-                              side: BorderSide.none,
+                            ],
+                          ),
+                          const SizedBox(height: AppConstants.spacingLg),
+                          const Text('Status', style: AppTextStyles.metadata),
+                          const SizedBox(height: AppConstants.spacingSm),
+                          StatusSelector(
+                            selectedStatus: task.status,
+                            enabled: !ref
+                                .watch(taskControllerProvider)
+                                .isLoading,
+                            onChanged: (newStatus) async {
+                              final success = await ref
+                                  .read(taskControllerProvider.notifier)
+                                  .updateTaskStatus(
+                                    task: task,
+                                    status: newStatus,
+                                  );
+                              if (!success && context.mounted) {
+                                final error = ref
+                                    .read(taskControllerProvider)
+                                    .error;
+                                ScaffoldMessenger.of(context)
+                                  ..hideCurrentSnackBar()
+                                  ..showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        error != null
+                                            ? TaskController.readableError(
+                                                error,
+                                              )
+                                            : 'Failed to update status.',
+                                      ),
+                                    ),
+                                  );
+                              }
+                            },
+                          ),
+                          const SizedBox(height: AppConstants.spacingLg),
+                          const Text(
+                            'Description',
+                            style: AppTextStyles.metadata,
+                          ),
+                          const SizedBox(height: AppConstants.spacingXs),
+                          Text(
+                            task.description.isNotEmpty
+                                ? task.description
+                                : 'No description provided.',
+                            style: AppTextStyles.body.copyWith(
+                              color: task.description.isNotEmpty
+                                  ? AppColors.textPrimary
+                                  : AppColors.textSecondary,
                             ),
+                          ),
+                          const Divider(height: AppConstants.spacingXl),
+                          _DetailRow(
+                            label: 'Due Date',
+                            value: DateFormatter.formatDueDate(task.dueDate),
+                            isHighlight: isOverdue,
+                          ),
+                          const SizedBox(height: AppConstants.spacingSm),
+                          _DetailRow(
+                            label: 'Created',
+                            value: DateFormatter.formatDateTime(task.createdAt),
+                          ),
+                          const SizedBox(height: AppConstants.spacingSm),
+                          _DetailRow(
+                            label: 'Last Updated',
+                            value: DateFormatter.formatDateTime(task.updatedAt),
+                          ),
                         ],
                       ),
-                      const SizedBox(height: AppConstants.spacingLg),
-                      const Text('Status', style: AppTextStyles.metadata),
-                      const SizedBox(height: AppConstants.spacingSm),
-                      StatusSelector(
-                        selectedStatus: task.status,
-                        enabled: !ref.watch(taskControllerProvider).isLoading,
-                        onChanged: (newStatus) async {
-                          final success = await ref
-                              .read(taskControllerProvider.notifier)
-                              .updateTaskStatus(
-                                task: task,
-                                status: newStatus,
-                              );
-                          if (!success && context.mounted) {
-                            final error =
-                                ref.read(taskControllerProvider).error;
-                            ScaffoldMessenger.of(context)
-                              ..hideCurrentSnackBar()
-                              ..showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    error != null
-                                        ? TaskController.readableError(error)
-                                        : 'Failed to update status.',
-                                  ),
-                                ),
-                              );
-                          }
-                        },
-                      ),
-                      const SizedBox(height: AppConstants.spacingLg),
-                      const Text('Description', style: AppTextStyles.metadata),
-                      const SizedBox(height: AppConstants.spacingXs),
-                      Text(
-                        task.description.isNotEmpty
-                            ? task.description
-                            : 'No description provided.',
-                        style: AppTextStyles.body.copyWith(
-                          color: task.description.isNotEmpty
-                              ? AppColors.textPrimary
-                              : AppColors.textSecondary,
-                        ),
-                      ),
-                      const Divider(height: AppConstants.spacingXl),
-                      _DetailRow(
-                        label: 'Due Date',
-                        value: DateFormatter.formatDueDate(task.dueDate),
-                        isHighlight: isOverdue,
-                      ),
-                      const SizedBox(height: AppConstants.spacingSm),
-                      _DetailRow(
-                        label: 'Created',
-                        value: DateFormatter.formatDateTime(task.createdAt),
-                      ),
-                      const SizedBox(height: AppConstants.spacingSm),
-                      _DetailRow(
-                        label: 'Last Updated',
-                        value: DateFormatter.formatDateTime(task.updatedAt),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
-    );
+        );
       },
     );
   }

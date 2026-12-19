@@ -5,11 +5,7 @@ import 'package:todo/core/theme/app_text_styles.dart';
 
 /// Reusable error view with an optional retry action.
 class AppErrorView extends StatelessWidget {
-  const AppErrorView({
-    super.key,
-    required this.message,
-    this.onRetry,
-  });
+  const AppErrorView({super.key, required this.message, this.onRetry});
 
   final String message;
   final VoidCallback? onRetry;

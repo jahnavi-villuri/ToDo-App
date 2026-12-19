@@ -96,8 +96,9 @@ class TaskCard extends StatelessWidget {
                                 color: isOverdue
                                     ? AppColors.error
                                     : AppColors.textSecondary,
-                                fontWeight:
-                                    isOverdue ? FontWeight.w600 : FontWeight.w500,
+                                fontWeight: isOverdue
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
                               ),
                             ),
                           ],
@@ -162,10 +163,7 @@ class TaskCard extends StatelessWidget {
 }
 
 class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({
-    required this.status,
-    this.onSelected,
-  });
+  const _StatusBadge({required this.status, this.onSelected});
 
   final TaskStatus status;
   final ValueChanged<TaskStatus>? onSelected;

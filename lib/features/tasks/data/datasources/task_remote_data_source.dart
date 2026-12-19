@@ -33,12 +33,10 @@ class TaskRemoteDataSource {
 
   Future<List<TaskModel>> getTasks(String userId) async {
     try {
-      final snapshot = await _tasksCollection(userId)
-          .orderBy(FirebaseConstants.fieldDueDate)
-          .get();
-      return snapshot.docs
-          .map(TaskModel.fromFirestore)
-          .toList(growable: false);
+      final snapshot = await _tasksCollection(
+        userId,
+      ).orderBy(FirebaseConstants.fieldDueDate).get();
+      return snapshot.docs.map(TaskModel.fromFirestore).toList(growable: false);
     } on FirebaseException catch (e) {
       throw AppFirestoreException(_mapFirestoreError(e.code), code: e.code);
     } on AppFirestoreException {
@@ -83,7 +81,9 @@ class TaskRemoteDataSource {
     } on AppFirestoreException {
       rethrow;
     } on ArgumentError catch (e) {
-      throw AppFirestoreException(e.message?.toString() ?? 'Invalid task data.');
+      throw AppFirestoreException(
+        e.message?.toString() ?? 'Invalid task data.',
+      );
     } catch (_) {
       throw const AppFirestoreException(
         'Unable to create task right now. Please try again.',
@@ -97,15 +97,17 @@ class TaskRemoteDataSource {
       if (task.id.trim().isEmpty) {
         throw const AppFirestoreException('Task ID is required for updates.');
       }
-      await _tasksCollection(task.userId)
-          .doc(task.id)
-          .update(task.toFirestoreUpdate());
+      await _tasksCollection(
+        task.userId,
+      ).doc(task.id).update(task.toFirestoreUpdate());
     } on FirebaseException catch (e) {
       throw AppFirestoreException(_mapFirestoreError(e.code), code: e.code);
     } on AppFirestoreException {
       rethrow;
     } on ArgumentError catch (e) {
-      throw AppFirestoreException(e.message?.toString() ?? 'Invalid task data.');
+      throw AppFirestoreException(
+        e.message?.toString() ?? 'Invalid task data.',
+      );
     } catch (_) {
       throw const AppFirestoreException(
         'Unable to update task right now. Please try again.',
