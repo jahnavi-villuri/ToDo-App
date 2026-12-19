@@ -105,10 +105,13 @@ class TaskDetailScreen extends ConsumerWidget {
             ],
           ),
           body: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppConstants.spacingLg),
-              child: Card(
-                child: Padding(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppConstants.spacingLg),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 600),
+                  child: Card(
+                    child: Padding(
                   padding: const EdgeInsets.all(AppConstants.spacingLg),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -201,7 +204,9 @@ class TaskDetailScreen extends ConsumerWidget {
               ),
             ),
           ),
-        );
+        ),
+      ),
+    );
       },
     );
   }

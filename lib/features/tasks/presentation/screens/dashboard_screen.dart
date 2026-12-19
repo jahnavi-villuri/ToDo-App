@@ -54,142 +54,178 @@ class DashboardScreen extends ConsumerWidget {
         label: const Text('Add Task'),
       ),
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppConstants.spacingLg,
-                AppConstants.spacingSm,
-                AppConstants.spacingLg,
-                AppConstants.spacingMd,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Hello, ${user?.displayName ?? 'there'}',
-                    style: AppTextStyles.screenHeading,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppConstants.spacingLg,
+                    AppConstants.spacingSm,
+                    AppConstants.spacingLg,
+                    AppConstants.spacingMd,
                   ),
-                  const SizedBox(height: AppConstants.spacingMd),
-                  allTasksAsync.maybeWhen(
-                    data: (tasks) => Column(
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _TaskSummaryBar(tasks: tasks),
-                        if (tasks.isNotEmpty) ...[
-                          const SizedBox(height: AppConstants.spacingMd),
-                          const TaskFilterBar(),
-                        ],
+                        Text(
+                          'Hello, ${user?.displayName ?? 'there'}',
+                          style: AppTextStyles.screenHeading,
+                        ),
+                        const SizedBox(height: AppConstants.spacingMd),
+                        allTasksAsync.maybeWhen(
+                          data: (tasks) => Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _TaskSummaryBar(tasks: tasks),
+                              if (tasks.isNotEmpty) ...[
+                                const SizedBox(height: AppConstants.spacingMd),
+                                const TaskFilterBar(),
+                              ],
+                            ],
+                          ),
+                          orElse: () => const SizedBox.shrink(),
+                        ),
                       ],
                     ),
-                    orElse: () => const SizedBox.shrink(),
                   ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: filteredTasksAsync.when(
-                loading: () => const AppLoader(),
-                error: (error, _) => AppErrorView(
-                  message: TaskController.readableError(error),
-                  onRetry: () => ref.invalidate(tasksStreamProvider),
                 ),
-                data: (tasks) {
-                  if (tasks.isEmpty) {
-                    if (filterState.hasActiveFilters) {
-                      return _EmptyFilteredView(
-                        onClearFilters: () => ref
-                            .read(taskFilterProvider.notifier)
-                            .clearFilters(),
-                      );
-                    }
-                    return EmptyTaskView(
-                      onCreateTask: () => context.push(AppRoutes.createTask),
-                    );
-                  }
-                  return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppConstants.spacingLg,
-                      AppConstants.spacingXs,
-                      AppConstants.spacingLg,
-                      88,
+                ...filteredTasksAsync.when(
+                  loading: () => const [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: AppLoader(),
                     ),
-                    itemCount: tasks.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: AppConstants.spacingMd),
-                    itemBuilder: (context, index) {
-                      final task = tasks[index];
-                      return TaskCard(
-                        task: task,
-                        onTap: () => context.push(
-                          AppRoutes.taskDetailPath(task.id),
+                  ],
+                  error: (error, _) => [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: AppErrorView(
+                        message: TaskController.readableError(error),
+                        onRetry: () => ref.invalidate(tasksStreamProvider),
+                      ),
+                    ),
+                  ],
+                  data: (tasks) {
+                    if (tasks.isEmpty) {
+                      if (filterState.hasActiveFilters) {
+                        return [
+                          SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: _EmptyFilteredView(
+                              onClearFilters: () => ref
+                                  .read(taskFilterProvider.notifier)
+                                  .clearFilters(),
+                            ),
+                          ),
+                        ];
+                      }
+                      return [
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: EmptyTaskView(
+                            onCreateTask: () =>
+                                context.push(AppRoutes.createTask),
+                          ),
                         ),
-                        onEdit: () => context.push(
-                          AppRoutes.editTask,
-                          extra: task,
+                      ];
+                    }
+                    return [
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppConstants.spacingLg,
+                          AppConstants.spacingXs,
+                          AppConstants.spacingLg,
+                          88,
                         ),
-                        onStatusChanged: (newStatus) async {
-                          final success = await ref
-                              .read(taskControllerProvider.notifier)
-                              .updateTaskStatus(
-                                task: task,
-                                status: newStatus,
-                              );
-                          if (!success && context.mounted) {
-                            final error =
-                                ref.read(taskControllerProvider).error;
-                            ScaffoldMessenger.of(context)
-                              ..hideCurrentSnackBar()
-                              ..showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    error != null
-                                        ? TaskController.readableError(error)
-                                        : 'Failed to update status.',
-                                  ),
-                                ),
-                              );
-                          }
-                        },
-                        onDelete: () async {
-                          final confirmed = await showDeleteTaskDialog(
-                            context,
-                            taskTitle: task.title,
-                          );
-                          if (!confirmed || !context.mounted) return;
-                          final success = await ref
-                              .read(taskControllerProvider.notifier)
-                              .deleteTask(task.id);
-                          if (!context.mounted) return;
-                          if (success) {
-                            ScaffoldMessenger.of(context)
-                              ..hideCurrentSnackBar()
-                              ..showSnackBar(
-                                const SnackBar(content: Text('Task deleted.')),
-                              );
-                          } else {
-                            final error = ref.read(taskControllerProvider).error;
-                            ScaffoldMessenger.of(context)
-                              ..hideCurrentSnackBar()
-                              ..showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    error != null
-                                        ? TaskController.readableError(error)
-                                        : 'Failed to delete task.',
-                                  ),
-                                ),
-                              );
-                          }
-                        },
-                      );
-                    },
-                  );
-                },
-              ),
+                        sliver: SliverList.separated(
+                          itemCount: tasks.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: AppConstants.spacingMd),
+                          itemBuilder: (context, index) {
+                            final task = tasks[index];
+                            return TaskCard(
+                              task: task,
+                              onTap: () => context.push(
+                                AppRoutes.taskDetailPath(task.id),
+                              ),
+                              onEdit: () => context.push(
+                                AppRoutes.editTask,
+                                extra: task,
+                              ),
+                              onStatusChanged: (newStatus) async {
+                                final success = await ref
+                                    .read(taskControllerProvider.notifier)
+                                    .updateTaskStatus(
+                                      task: task,
+                                      status: newStatus,
+                                    );
+                                if (!success && context.mounted) {
+                                  final error =
+                                      ref.read(taskControllerProvider).error;
+                                  ScaffoldMessenger.of(context)
+                                    ..hideCurrentSnackBar()
+                                    ..showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          error != null
+                                              ? TaskController.readableError(
+                                                  error,
+                                                )
+                                              : 'Failed to update status.',
+                                        ),
+                                      ),
+                                    );
+                                }
+                              },
+                              onDelete: () async {
+                                final confirmed = await showDeleteTaskDialog(
+                                  context,
+                                  taskTitle: task.title,
+                                );
+                                if (!confirmed || !context.mounted) return;
+                                final success = await ref
+                                    .read(taskControllerProvider.notifier)
+                                    .deleteTask(task.id);
+                                if (!context.mounted) return;
+                                if (success) {
+                                  ScaffoldMessenger.of(context)
+                                    ..hideCurrentSnackBar()
+                                    ..showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Task deleted.'),
+                                      ),
+                                    );
+                                } else {
+                                  final error =
+                                      ref.read(taskControllerProvider).error;
+                                  ScaffoldMessenger.of(context)
+                                    ..hideCurrentSnackBar()
+                                    ..showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          error != null
+                                              ? TaskController.readableError(
+                                                  error,
+                                                )
+                                              : 'Failed to delete task.',
+                                        ),
+                                      ),
+                                    );
+                                }
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ];
+                  },
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
