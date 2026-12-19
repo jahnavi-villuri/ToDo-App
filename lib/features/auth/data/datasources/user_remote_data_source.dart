@@ -5,8 +5,7 @@ import 'package:todo/features/auth/data/models/user_model.dart';
 
 /// Remote data source dedicated to Firestore user profile documents (`users/{uid}`).
 class UserRemoteDataSource {
-  const UserRemoteDataSource({required FirebaseFirestore firestore})
-      : _firestore = firestore;
+  const UserRemoteDataSource({required this._firestore});
 
   final FirebaseFirestore _firestore;
 

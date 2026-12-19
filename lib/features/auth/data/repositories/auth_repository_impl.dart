@@ -7,10 +7,9 @@ import 'package:todo/features/auth/domain/repositories/auth_repository.dart';
 /// Coordinates Firebase Authentication and Firestore user profile operations.
 class AuthRepositoryImpl implements AuthRepository {
   const AuthRepositoryImpl({
-    required AuthRemoteDataSource authRemoteDataSource,
-    required UserRemoteDataSource userRemoteDataSource,
-  })  : _authRemoteDataSource = authRemoteDataSource,
-        _userRemoteDataSource = userRemoteDataSource;
+    required this._authRemoteDataSource,
+    required this._userRemoteDataSource,
+  });
 
   final AuthRemoteDataSource _authRemoteDataSource;
   final UserRemoteDataSource _userRemoteDataSource;

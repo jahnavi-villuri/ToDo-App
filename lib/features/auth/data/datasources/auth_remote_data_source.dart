@@ -4,8 +4,7 @@ import 'package:todo/features/auth/data/models/user_model.dart';
 
 /// Remote data source dedicated to Firebase Authentication operations.
 class AuthRemoteDataSource {
-  const AuthRemoteDataSource({required FirebaseAuth firebaseAuth})
-      : _firebaseAuth = firebaseAuth;
+  const AuthRemoteDataSource({required this._firebaseAuth});
 
   final FirebaseAuth _firebaseAuth;
 

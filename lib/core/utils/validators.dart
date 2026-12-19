@@ -48,4 +48,15 @@ abstract final class Validators {
     }
     return null;
   }
+
+  static String? validateTaskTitle(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return 'Please enter a task title.';
+    }
+    if (trimmed.length > 200) {
+      return 'Title must be 200 characters or fewer.';
+    }
+    return null;
+  }
 }

@@ -6,7 +6,10 @@ import 'package:todo/features/auth/presentation/providers/auth_provider.dart';
 import 'package:todo/features/auth/presentation/screens/login_screen.dart';
 import 'package:todo/features/auth/presentation/screens/register_screen.dart';
 import 'package:todo/features/splash/presentation/splash_screen.dart';
+import 'package:todo/features/tasks/domain/entities/task.dart';
 import 'package:todo/features/tasks/presentation/screens/dashboard_screen.dart';
+import 'package:todo/features/tasks/presentation/screens/task_detail_screen.dart';
+import 'package:todo/features/tasks/presentation/screens/task_form_screen.dart';
 
 /// Named route paths used across the application.
 abstract final class AppRoutes {
@@ -14,6 +17,11 @@ abstract final class AppRoutes {
   static const String login = '/login';
   static const String register = '/register';
   static const String dashboard = '/dashboard';
+  static const String createTask = '/tasks/new';
+  static const String editTask = '/tasks/edit';
+  static const String taskDetail = '/tasks/:id';
+
+  static String taskDetailPath(String taskId) => '/tasks/$taskId';
 }
 
 /// Bridges Riverpod's [authStateProvider] stream into GoRouter's [refreshListenable].
@@ -21,7 +29,7 @@ class _RouterRefreshNotifier extends ChangeNotifier {
   _RouterRefreshNotifier(Ref ref) {
     _subscription = ref.listen<AsyncValue<AppUser?>>(
       authStateProvider,
-      (_, __) => notifyListeners(),
+      (_, _) => notifyListeners(),
     );
   }
 
@@ -81,6 +89,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.dashboard,
         builder: (context, state) => const DashboardScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.createTask,
+        builder: (context, state) => const TaskFormScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.editTask,
+        builder: (context, state) {
+          final task = state.extra is Task ? state.extra! as Task : null;
+          return TaskFormScreen(initialTask: task);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.taskDetail,
+        builder: (context, state) {
+          final taskId = state.pathParameters['id'] ?? '';
+          return TaskDetailScreen(taskId: taskId);
+        },
       ),
     ],
   );

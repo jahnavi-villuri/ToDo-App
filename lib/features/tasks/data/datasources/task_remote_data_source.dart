@@ -6,8 +6,7 @@ import 'package:todo/features/tasks/domain/entities/task.dart';
 
 /// Firestore data source scoped strictly to `users/{uid}/tasks/{taskId}`.
 class TaskRemoteDataSource {
-  const TaskRemoteDataSource({required FirebaseFirestore firestore})
-      : _firestore = firestore;
+  const TaskRemoteDataSource({required this._firestore});
 
   final FirebaseFirestore _firestore;
 
