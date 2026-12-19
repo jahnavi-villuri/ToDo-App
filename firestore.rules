@@ -1,0 +1,200 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: users
+// Document ID: {uid} (must match Firebase Auth UID)
+// Fields:
+//   - uid: string (optional, must equal {uid} and request.auth.uid, immutable)
+//   - email: string (optional, valid email format, max 254 chars)
+//   - name: string (optional, 1..100 chars)
+//   - displayName: string (optional, max 100 chars)
+//   - photoUrl: string (optional, valid http/https URL, max 500 chars)
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: users/{uid}/profile
+// Document ID: {docId}
+// Fields:
+//   - displayName: string (optional, max 100 chars)
+//   - email: string (optional, valid email format, max 254 chars)
+//   - photoUrl: string (optional, valid http/https URL, max 500 chars)
+//   - phone: string (optional, max 30 chars)
+//   - bio: string (optional, max 500 chars)
+//   - createdAt: timestamp (optional, immutable)
+//   - updatedAt: timestamp (optional)
+//
+// Collection: users/{uid}/tasks
+// Document ID: {taskId}
+// Fields:
+//   - userId: string (required, must equal {uid} and request.auth.uid, immutable)
+//   - title: string (required, non-empty, max 200 chars)
+//   - description: string (optional, may be empty, max 2000 chars)
+//   - dueDate: timestamp (required)
+//   - priority: string (required, one of: 'low', 'medium', 'high')
+//   - status: string (required, one of: 'pending', 'notCompleted', 'completed')
+//   - createdAt: timestamp (required, immutable)
+//   - updatedAt: timestamp (required)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the resource path
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // Validate that all required fields exist in the incoming document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the incoming document contains only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that immutable fields have not been modified on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate a required string field's type and length bounds
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+             request.resource.data[field].size() >= minLen &&
+             request.resource.data[field].size() <= maxLen;
+    }
+
+    // Validate an optional string field (if present, must be string within bounds)
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+             validStringLength(field, minLen, maxLen);
+    }
+
+    // Validate URL format (must start with https:// or http://) and length
+    function isValidUrl(url) {
+      return url is string &&
+             url.size() <= 500 &&
+             (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    // Validate email format and RFC-5321 max length
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() <= 254 &&
+             email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in both create and update)
+    // ===============================================================
+
+    // Validate users/{uid} document
+    function isValidUser(uid) {
+      let data = request.resource.data;
+      return hasOnlyAllowedFields([
+               'uid', 'email', 'name', 'displayName', 'photoUrl', 'createdAt', 'updatedAt'
+             ]) &&
+             (!('uid' in data) || (data.uid is string && data.uid == uid && data.uid == request.auth.uid)) &&
+             (!('email' in data) || isValidEmail(data.email)) &&
+             isValidOptionalString('name', 1, 100) &&
+             isValidOptionalString('displayName', 0, 100) &&
+             (!('photoUrl' in data) || isValidUrl(data.photoUrl)) &&
+             (!('createdAt' in data) || data.createdAt is timestamp) &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    // Validate users/{uid}/profile/{docId} document
+    function isValidProfile() {
+      let data = request.resource.data;
+      return hasOnlyAllowedFields([
+               'displayName', 'email', 'photoUrl', 'phone', 'bio', 'createdAt', 'updatedAt'
+             ]) &&
+             isValidOptionalString('displayName', 0, 100) &&
+             (!('email' in data) || isValidEmail(data.email)) &&
+             (!('photoUrl' in data) || isValidUrl(data.photoUrl)) &&
+             isValidOptionalString('phone', 0, 30) &&
+             isValidOptionalString('bio', 0, 500) &&
+             (!('createdAt' in data) || data.createdAt is timestamp) &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    // Validate users/{uid}/tasks/{taskId} document
+    function isValidTask(uid) {
+      let data = request.resource.data;
+      return hasRequiredFields([
+               'userId', 'title', 'dueDate', 'priority', 'status', 'createdAt', 'updatedAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'userId', 'title', 'description', 'dueDate', 'priority', 'status', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string &&
+             data.userId == uid &&
+             data.userId == request.auth.uid &&
+             validStringLength('title', 1, 200) &&
+             isValidOptionalString('description', 0, 2000) &&
+             data.dueDate is timestamp &&
+             data.priority is string &&
+             data.priority in ['low', 'medium', 'high'] &&
+             data.status is string &&
+             data.status in ['pending', 'notCompleted', 'completed'] &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // User documents: users/{uid}
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidUser(uid);
+      allow update: if isOwner(uid) &&
+                    isValidUser(uid) &&
+                    areImmutableFieldsUnchanged(['uid', 'createdAt']);
+      allow delete: if isOwner(uid);
+
+      // Optional user profile subcollection: users/{uid}/profile/{docId}
+      match /profile/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidProfile();
+        allow update: if isOwner(uid) &&
+                      isValidProfile() &&
+                      areImmutableFieldsUnchanged(['createdAt']);
+        allow delete: if isOwner(uid);
+      }
+
+      // Primary user tasks subcollection: users/{uid}/tasks/{taskId}
+      match /tasks/{taskId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidTask(uid);
+        allow update: if isOwner(uid) &&
+                      isValidTask(uid) &&
+                      areImmutableFieldsUnchanged(['userId', 'createdAt']);
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

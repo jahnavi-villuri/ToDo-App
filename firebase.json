@@ -1,0 +1,1 @@
+{"firestore":{"rules":"firestore.rules"},"flutter":{"platforms":{"dart":{"lib/firebase_options.dart":{"projectId":"todo-app-9d9de","configurations":{"macos":"1:512863775866:ios:23d9e2bed8a64f4a339fc3","web":"1:512863775866:web:8c3e059ee57fc67c339fc3","windows":"1:512863775866:web:0dd5c35e1043339c339fc3"}}}}}}
